@@ -14,6 +14,8 @@ function random(seed: number) {
 }
 const cyan = new THREE.Color('#00F5FF')
 const violet = new THREE.Color('#7B61FF')
+const deepCyan = new THREE.Color('#0088cc')
+const electricBlue = new THREE.Color('#1e90ff')
 const pointVertex = `
 uniform float uTime;
 uniform float uScale;
@@ -23,6 +25,7 @@ attribute float aPhase;
 attribute vec3 aColor;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vDepth;
 void main() {
   vec3 p = position;
   p.x += sin(uTime * 0.36 + aPhase) * (0.075 + uDrift * 0.25);
@@ -30,18 +33,22 @@ void main() {
   if (uDrift > 0.0) p.z += mod(uTime * uDrift + aPhase * 2.0, 8.0) - 4.0;
   vec4 view = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
-  gl_PointSize = clamp(aSize * uScale / max(1.0, -view.z), 1.0, 20.0);
+  vDepth = -view.z;
+  gl_PointSize = clamp(aSize * uScale / max(1.0, vDepth), 1.0, 22.0);
   vColor = aColor;
-  vAlpha = 0.65 + sin(uTime * 0.85 + aPhase) * 0.25;
+  float pulse = sin(uTime * 0.85 + aPhase);
+  vAlpha = 0.68 + pulse * 0.28;
 }`
 const pointFragment = `
 varying vec3 vColor;
 varying float vAlpha;
+varying float vDepth;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  float glow = exp(-d * d * 6.0);
-  gl_FragColor = vec4(vColor, glow * vAlpha);
+  float glow = exp(-d * d * 6.5) * 0.85 + exp(-d * d * 2.5) * 0.35;
+  float depthFade = 1.0 - smoothstep(8.0, 40.0, vDepth);
+  gl_FragColor = vec4(vColor, glow * vAlpha * depthFade);
 }`
 
 function PointField({ foreground, middle = false, motion, mobile }: { foreground: boolean; middle?: boolean; motion: SceneMotion; mobile: boolean }) {
@@ -49,21 +56,22 @@ function PointField({ foreground, middle = false, motion, mobile }: { foreground
   const material = useRef<THREE.ShaderMaterial>(null!)
   const data = useMemo(() => {
     const rand = random(foreground ? 922 : middle ? 224 : 731)
-    const count = foreground ? (mobile ? 100 : 220) : middle ? (mobile ? 420 : 850) : (mobile ? 1700 : 3400)
+    const count = foreground ? (mobile ? 120 : 280) : middle ? (mobile ? 520 : 1000) : (mobile ? 2200 : 4200)
     const positions = new Float32Array(count * 3)
     const colors = new Float32Array(count * 3)
     const sizes = new Float32Array(count)
     const phases = new Float32Array(count)
     for (let i = 0; i < count; i++) {
       positions.set([(rand() - 0.5) * (foreground ? 22 : middle ? 32 : 60), (rand() - 0.5) * (foreground ? 14 : middle ? 20 : 36), foreground ? 1 + rand() * 2.8 : middle ? -3 - rand() * 10 : -16 - rand() * 30], i * 3)
-      const color = cyan.clone().lerp(violet, rand()).lerp(new THREE.Color('#c5e8ff'), rand() * 0.55).multiplyScalar(foreground ? 1.9 : middle ? 1.25 : 0.9)
+      const baseColor = cyan.clone().lerp(violet, rand()).lerp(new THREE.Color('#c5e8ff'), rand() * 0.55)
+      const color = foreground ? baseColor.multiplyScalar(2.1) : middle ? baseColor.multiplyScalar(1.35) : baseColor.multiplyScalar(0.95)
       colors.set(color.toArray(), i * 3)
-      sizes[i] = foreground ? 0.07 + rand() * 0.17 : 0.04 + rand() * 0.14
+      sizes[i] = foreground ? 0.08 + rand() * 0.19 : 0.045 + rand() * 0.16
       phases[i] = rand() * Math.PI * 2
     }
     return { positions, colors, sizes, phases }
   }, [foreground, middle, mobile])
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uScale: { value: foreground ? 175 : 210 }, uDrift: { value: foreground ? 0.6 : middle ? 0.19 : 0.04 } }), [foreground, middle])
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uScale: { value: foreground ? 180 : 215 }, uDrift: { value: foreground ? 0.6 : middle ? 0.19 : 0.04 } }), [foreground, middle])
   useFrame(() => {
     material.current.uniforms.uTime.value = motion.time
     group.current.rotation.z = Math.sin(motion.time * (foreground ? 0.075 : middle ? 0.035 : 0.015)) * 0.05
@@ -102,17 +110,22 @@ varying vec3 vView;
 varying vec3 vPosition;
 void main() {
   float facing = max(dot(normalize(vNormal), normalize(vView)), 0.0);
-  float rim = pow(1.0 - facing, 3.2);
+  float rim = pow(1.0 - facing, 3.0);
+  float innerRim = pow(1.0 - facing, 5.5);
   vec3 cyan = vec3(0.0, 0.96, 1.0);
   vec3 purple = vec3(0.39, 0.2, 1.0);
+  vec3 deepBlue = vec3(0.05, 0.45, 0.85);
   float gradient = smoothstep(-1.2, 1.2, vPosition.x + vPosition.y * 0.5 + sin(uTime * 0.5) * 0.35);
   vec3 tint = mix(purple, cyan, gradient);
+  tint = mix(tint, deepBlue, innerRim * 0.3);
   float angle = atan(vPosition.z, vPosition.x);
   float contour = pow(0.5 + 0.5 * sin(vPosition.y * 26.0 + angle * 3.0 - uTime * 2.5), 22.0);
   float flux = 0.85 + 0.35 * sin(vPosition.y * 8.0 + uTime * 1.4);
-  vec3 color = vec3(0.002, 0.005, 0.015) + tint * rim * 0.4 * flux;
-  color += tint * contour * (0.015 + rim * 0.12);
-  gl_FragColor = vec4(color, 0.18);
+  float energyLines = pow(0.5 + 0.5 * sin(vPosition.y * 42.0 + angle * 5.0 - uTime * 3.2), 28.0);
+  vec3 color = vec3(0.002, 0.005, 0.018) + tint * rim * 0.45 * flux;
+  color += tint * contour * (0.018 + rim * 0.14);
+  color += cyan * energyLines * (0.012 + rim * 0.08);
+  gl_FragColor = vec4(color, 0.2);
 }`
 
 const surfaceVertex = `
@@ -127,6 +140,7 @@ attribute float aPhase;
 attribute vec3 aColor;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vDepth;
 void main() {
   float radius = length(position);
   float latitude = asin(clamp(position.y / radius, -1.0, 1.0));
@@ -148,6 +162,7 @@ void main() {
   float influence = exp(-length(p-attractor)*2.0)*uProximity;
   p += (attractor-p)*influence*0.42;
   vec4 view = modelViewMatrix * vec4(p, 1.0);
+  vDepth = -view.z;
   float scan = mod(uTime * 0.65, 4.8) - 2.4;
   float sweep = exp(-pow((p.y - scan) / 0.13, 2.0));
   float facing = 0.4 + 0.6 * max(0.0, dot(normalize(normalMatrix * p), normalize(-view.xyz)));
@@ -165,7 +180,7 @@ function EnergyCore({ motion, mobile }: { motion: SceneMotion; mobile: boolean }
   const cloudShader = useRef<THREE.ShaderMaterial>(null!)
   const data = useMemo(() => {
     const rand = random(119)
-    const count = mobile ? 3200 : 6200
+    const count = mobile ? 3800 : 7200
     const positions = new Float32Array(count * 3)
     const colors = new Float32Array(count * 3)
     const sizes = new Float32Array(count)
@@ -176,9 +191,11 @@ function EnergyCore({ motion, mobile }: { motion: SceneMotion; mobile: boolean }
       const theta = i * Math.PI * (3 - Math.sqrt(5))
       const shell = 1.6 + rand() * 0.11
       positions.set([Math.cos(theta) * r * shell, z * shell, Math.sin(theta) * r * shell], i * 3)
-      const color = new THREE.Color('#209bff').lerp(cyan, rand() * 0.9).multiplyScalar(1.2 + rand() * 1.4)
+      const baseColor = new THREE.Color('#209bff').lerp(cyan, rand() * 0.9)
+      const accentColor = rand() > 0.7 ? violet : cyan
+      const color = baseColor.lerp(accentColor, rand() * 0.25).multiplyScalar(1.3 + rand() * 1.6)
       colors.set(color.toArray(), i * 3)
-      sizes[i] = 0.014 + rand() * 0.022
+      sizes[i] = 0.015 + rand() * 0.025
       phases[i] = rand() * 6.28
     }
     return { positions, colors, sizes, phases }
@@ -201,14 +218,20 @@ function EnergyCore({ motion, mobile }: { motion: SceneMotion; mobile: boolean }
     gl.domElement.dataset.attraction = u.uProximity.value.toFixed(3)
     cloud.current.rotation.y = motion.time * 0.2
     cloud.current.rotation.z = Math.sin(motion.time * 0.22) * 0.18
-    root.current.rotation.y = motion.time * 0.09
-    root.current.rotation.x = Math.sin(motion.time * 0.2) * 0.1
-    root.current.scale.setScalar(1 + Math.sin(motion.time * 0.85) * 0.055)
+    root.current.rotation.y = motion.time * 0.09 + motion.drag.x * 0.12
+    root.current.rotation.x = Math.sin(motion.time * 0.2) * 0.1 + motion.drag.y * 0.15
+    const breathe = 1 + Math.sin(motion.time * 0.85) * 0.055
+    const pulse = motion.time - motion.pulseAt < 0.8 ? Math.pow(1 - (motion.time - motion.pulseAt) / 0.8, 2) * 0.08 : 0
+    root.current.scale.setScalar(breathe + pulse)
   })
   return <group ref={root}>
     <mesh renderOrder={0}>
-      <sphereGeometry args={[1.52, 72, 56]} />
+      <sphereGeometry args={[1.52, 76, 60]} />
       <shaderMaterial ref={shader} uniforms={uniforms} vertexShader={coreVertex} fragmentShader={coreFragment} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+    <mesh renderOrder={-1}>
+      <sphereGeometry args={[1.48, 48, 40]} />
+      <meshBasicMaterial color={deepCyan} transparent opacity={0.08} depthWrite={false} toneMapped={false} />
     </mesh>
     <points ref={cloud} renderOrder={2}>
       <bufferGeometry>
@@ -603,6 +626,8 @@ function Space({ motion, mobile, sceneAnchor, onReady, onLost }: SceneProps) {
     <PointField foreground={false} middle motion={motion} mobile={mobile} />
     <Halo position={[-1.2, 0.15, -2.2]} color={violet} scale={8} motion={motion} />
     <Halo position={[1.5, 0.7, -2.4]} color={cyan} scale={7} motion={motion} />
+    <Halo position={[0.8, -0.5, -3.0]} color={deepCyan} scale={6} motion={motion} />
+    <Halo position={[-0.9, 0.9, -2.8]} color={electricBlue} scale={5.5} motion={motion} />
     <group ref={assembly} position={[0, 0.15, 0]}>
       <CommandCore motion={motion} />
       <EnergyCore motion={motion} mobile={mobile} />
@@ -619,7 +644,7 @@ function Space({ motion, mobile, sceneAnchor, onReady, onLost }: SceneProps) {
     <PointField foreground motion={motion} mobile={mobile} />
     <PointerTrail motion={motion} />
     <EffectComposer multisampling={0} resolutionScale={mobile ? 0.55 : 0.8}>
-      <Bloom intensity={motion.bloom} luminanceThreshold={0.65} luminanceSmoothing={0.3} mipmapBlur radius={0.72} />
+      <Bloom intensity={motion.bloom * 1.15} luminanceThreshold={0.58} luminanceSmoothing={0.35} mipmapBlur radius={0.78} />
     </EffectComposer>
   </>
 }

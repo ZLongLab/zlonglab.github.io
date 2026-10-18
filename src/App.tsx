@@ -31,7 +31,7 @@ export default function App() {
   const hero = useRef<HTMLDivElement>(null)
   const sceneAnchor = useRef<HTMLElement>(null)
   const drag = useRef({ active: false, x: 0, y: 0, moved: false })
-  const motion = useRef<SceneMotion>({ time: .6, pointer: new Vector2(), corePointer: new Vector2(), proximity: 0, drag: new Vector2(), pulseAt: -100, link: null, pointerActive: false, pointerRevision: 0, running: true, visible: true, variant: 'core', speed: 1, bloom: 1.15 }).current
+  const motion = useRef<SceneMotion>({ time: .6, pointer: new Vector2(), corePointer: new Vector2(), proximity: 0, drag: new Vector2(), pulseAt: -100, link: null, pointerActive: false, pointerRevision: 0, running: true, visible: true, variant: 'core', speed: 1, bloom: 1.2 }).current
   motion.running = !paused && !reduced
   motion.visible = visible
   motion.variant = focus === 'document' ? 'flow' : focus === 'github' ? 'network' : mode

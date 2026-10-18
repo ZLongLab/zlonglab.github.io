@@ -27,31 +27,35 @@ function ArcRing({ radius, segments, gap, color, opacity = .5 }: { radius: numbe
 export function CommandCore({ motion }: { motion: SceneMotion }) {
   const root=useRef<THREE.Group>(null!)
   const body=useRef<THREE.Mesh>(null!)
+  const outer=useRef<THREE.Mesh>(null!)
   const dust=useRef<THREE.Points>(null!)
   const data=useMemo(()=>{
-    const positions=new Float32Array(550*3)
-    for(let i=0;i<550;i++) {
-      const angle=i*2.39996, r=.2+(i%97)/97*.64, y=(i/549-.5)*1.3
+    const positions=new Float32Array(750*3)
+    for(let i=0;i<750;i++) {
+      const angle=i*2.39996, r=.2+(i%97)/97*.68, y=(i/749-.5)*1.4
       positions.set([Math.cos(angle)*r,y,Math.sin(angle)*r],i*3)
     }
     return positions
   },[])
   useFrame(()=>{
     root.current.rotation.set(motion.time*.19,-motion.time*.24,motion.time*.08)
-    body.current.scale.setScalar(1+Math.sin(motion.time*1.9)*.06)
+    const pulse = 1+Math.sin(motion.time*1.9)*.07
+    body.current.scale.setScalar(pulse)
+    outer.current.scale.setScalar(1.02+Math.sin(motion.time*1.5+0.5)*.05)
     dust.current.rotation.y=motion.time*.3
   })
   return <group ref={root}>
-    <mesh ref={body}><icosahedronGeometry args={[.34,1]} /><meshBasicMaterial {...additive} color={cyan} wireframe opacity={.7} /></mesh>
-    <mesh rotation={[.6,.4,0]}><icosahedronGeometry args={[.56,0]} /><meshBasicMaterial {...additive} color={violet} wireframe opacity={.38} /></mesh>
-    <mesh><sphereGeometry args={[.15,16,12]} /><meshBasicMaterial {...additive} color={[.5,2.7,3]} opacity={.7} /></mesh>
-    <points ref={dust}><bufferGeometry><bufferAttribute attach="attributes-position" args={[data,3]} /></bufferGeometry><pointsMaterial {...additive} size={.013} color={cyan} opacity={.38} /></points>
-    <group rotation={[.8,.6,0]}><ArcRing radius={.8} segments={3} gap={.4} color={cyan} opacity={.28} /></group>
+    <mesh ref={body}><icosahedronGeometry args={[.36,1]} /><meshBasicMaterial {...additive} color={cyan} wireframe opacity={.75} /></mesh>
+    <mesh ref={outer} rotation={[.6,.4,0]}><icosahedronGeometry args={[.58,0]} /><meshBasicMaterial {...additive} color={violet} wireframe opacity={.42} /></mesh>
+    <mesh><sphereGeometry args={[.16,18,14]} /><meshBasicMaterial {...additive} color={[.6,2.9,3.2]} opacity={.75} /></mesh>
+    <points ref={dust}><bufferGeometry><bufferAttribute attach="attributes-position" args={[data,3]} /></bufferGeometry><pointsMaterial {...additive} size={.014} color={cyan} opacity={.42} /></points>
+    <group rotation={[.8,.6,0]}><ArcRing radius={.82} segments={3} gap={.4} color={cyan} opacity={.32} /></group>
+    <group rotation={[.3,-.5,0]}><ArcRing radius={.72} segments={4} gap={.5} color={violet} opacity={.25} /></group>
   </group>
 }
 
 export function MechanicalShell({ motion }: { motion: SceneMotion }) {
-  const first=useRef<THREE.Group>(null!), second=useRef<THREE.Group>(null!)
+  const first=useRef<THREE.Group>(null!), second=useRef<THREE.Group>(null!), third=useRef<THREE.Group>(null!)
   const ticks=useMemo(()=>{
     const p:number[]=[]
     for(let i=0;i<96;i++) {
@@ -63,14 +67,16 @@ export function MechanicalShell({ motion }: { motion: SceneMotion }) {
   useFrame(()=>{
     first.current.rotation.set(.3+Math.sin(motion.time*.13)*.1,motion.time*.035,motion.time*.08)
     second.current.rotation.set(1.12,-.55,-motion.time*.11)
+    third.current.rotation.set(-.45,.85,motion.time*.045)
   })
   return <>
     <group ref={first}>
-      <ArcRing radius={2.13} segments={6} gap={.16} color={cyan} opacity={.38} />
-      <ArcRing radius={2.16} segments={6} gap={.36} color={cyan} opacity={.13} />
-      <lineSegments><bufferGeometry><bufferAttribute attach="attributes-position" args={[ticks,3]} /></bufferGeometry><lineBasicMaterial {...additive} color={cyan} opacity={.27} /></lineSegments>
+      <ArcRing radius={2.13} segments={6} gap={.16} color={cyan} opacity={.42} />
+      <ArcRing radius={2.16} segments={6} gap={.36} color={cyan} opacity={.15} />
+      <lineSegments><bufferGeometry><bufferAttribute attach="attributes-position" args={[ticks,3]} /></bufferGeometry><lineBasicMaterial {...additive} color={cyan} opacity={.3} /></lineSegments>
     </group>
-    <group ref={second}><ArcRing radius={2.43} segments={4} gap={.24} color={violet} opacity={.45} /><ArcRing radius={2.48} segments={4} gap={.65} color={violet} opacity={.19} /></group>
+    <group ref={second}><ArcRing radius={2.43} segments={4} gap={.24} color={violet} opacity={.48} /><ArcRing radius={2.48} segments={4} gap={.65} color={violet} opacity={.22} /></group>
+    <group ref={third}><ArcRing radius={1.95} segments={8} gap={.22} color={cyan} opacity={.32} /></group>
   </>
 }
 
@@ -79,12 +85,14 @@ const deckFragment=`
 varying vec2 vUv; uniform float uTime;
 void main(){
   vec2 p=(vUv-.5)*2.0; float r=length(p); float a=atan(p.y,p.x);
-  float ring=exp(-pow((r-.79)/.004,2.0))*.6+exp(-pow((r-.61)/.003,2.0))*.35;
-  float ripple=pow(max(0.0,sin(r*33.0-uTime*1.3)),16.0)*.12;
-  float radar=pow(max(0.0,cos(a-uTime*.28)),36.0)*.22;
-  float haze=exp(-r*r*6.0)*.1;
-  float alpha=(ring+ripple+radar+haze)*smoothstep(1.0,.7,r);
-  vec3 color=mix(vec3(.1,.65,.9),vec3(.55,.22,1.0),r);
+  float ring=exp(-pow((r-.79)/.0038,2.0))*.65+exp(-pow((r-.61)/.0028,2.0))*.38;
+  float innerRing=exp(-pow((r-.43)/.0032,2.0))*.28;
+  float ripple=pow(max(0.0,sin(r*33.0-uTime*1.3)),16.0)*.14;
+  float radar=pow(max(0.0,cos(a-uTime*.28)),36.0)*.24;
+  float secondRadar=pow(max(0.0,cos(a+uTime*.42+3.14)),48.0)*.16;
+  float haze=exp(-r*r*6.0)*.12;
+  float alpha=(ring+innerRing+ripple+radar+secondRadar+haze)*smoothstep(1.0,.68,r);
+  vec3 color=mix(vec3(.12,.7,.95),vec3(.58,.24,1.05),r);
   gl_FragColor=vec4(color,alpha);
 }`
 

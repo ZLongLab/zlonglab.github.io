@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react'
 import { ArrowUpRight, FileText, GitBranch, Github, Sparkles } from 'lucide-react'
 
 export function Waveform({ mini = false }: { mini?: boolean }) {
-  const count = mini ? 7 : 40
+  const count = mini ? 7 : 48
   return <div className={mini ? 'waveform waveform-mini' : 'waveform'} aria-hidden="true">
-    {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--bar-height': `${14 + Math.abs(Math.sin(i * 1.73)) * 74}%`, '--bar-delay': `${-i * .087}s`, '--bar-time': `${.55 + (i % 7) * .13}s` } as CSSProperties} />)}
+    {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--bar-height': `${16 + Math.abs(Math.sin(i * 1.73)) * 76}%`, '--bar-delay': `${-i * .087}s`, '--bar-time': `${.55 + (i % 7) * .13}s` } as CSSProperties} />)}
     {!mini && <div className="wave-core"><i /><i /><i /><span><Sparkles size={17} strokeWidth={1.3} /></span></div>}
   </div>
 }
