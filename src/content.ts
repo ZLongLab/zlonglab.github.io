@@ -11,6 +11,7 @@ export interface ProjectItem {
   tech: string[]
   repoUrl: string
   releaseUrl?: string
+  preview?: { src: string; alt: string; width: number; height: number }
   featured?: boolean
 }
 
@@ -36,7 +37,7 @@ export const labProfile = {
   owner: 'ZLongLab',
   siteUrl: 'https://zlonglab.github.io/',
   githubUrl: 'https://github.com/ZLongLab',
-  issuesUrl: 'https://github.com/ZLongLab/DocumentAssistant/issues',
+  issuesUrl: 'https://github.com/ZLongLab/SnapFlow/issues',
   eyebrow: 'ZL AI LAB · PERSONAL DIGITAL SPACE',
   heroLine1: '安静、顺手的',
   heroLine2: '个人数字工具实验室。',
@@ -52,10 +53,10 @@ export const navItems = [
 ] as const
 
 export const flagshipCapabilities: CapabilityTile[] = [
-  { title: '本地全文检索', note: '毫秒定位文件名、正文与标签' },
-  { title: '安全复制归档', note: '智能建议分类，源文件零破坏' },
-  { title: '截图标注录屏', note: '画笔标注、滚动长图与区域录制' },
-  { title: '多主题原生台', note: '毛玻璃质感与 234 项回归验证' },
+  { title: '框选与标注', note: '支持画笔、箭头、文字和马赛克' },
+  { title: '滚动长截图', note: '边滚动边预览拼接结果' },
+  { title: '区域录屏', note: '导出 MP4，可选录制电脑声音' },
+  { title: '桌面贴图', note: '将截图置顶，方便边看边操作' },
 ]
 
 /**
@@ -63,17 +64,23 @@ export const flagshipCapabilities: CapabilityTile[] = [
  */
 export const projects: ProjectItem[] = [
   {
-    id: 'document-assistant',
+    id: 'snapflow',
     index: '01',
-    name: 'DocumentAssistant',
-    tagline: 'Windows 本地文档管理、全文检索与截图标注工具',
+    name: 'SnapFlow · 轻截录屏',
+    tagline: 'Windows 本地截图与录屏工具',
     statusLabel: '持续迭代',
-    version: 'v0.23.4',
+    version: 'v0.23.5',
     description:
-      '把实验报告、课程资料和文献整理好，也把截图留在顺手的位置。在本地完成内容分类建议、复制归档与全文检索，并内置独立截图、原位画笔标注与区域录屏，全程无需 AI API。',
-    tech: ['Python', 'Windows Native', 'Local-First', 'Zero API'],
-    repoUrl: 'https://github.com/ZLongLab/DocumentAssistant',
-    releaseUrl: 'https://github.com/ZLongLab/DocumentAssistant/releases/latest',
+      '按 Alt+S 框选屏幕，就能标注、滚动截长图或录制选区。截图可以复制、保存，也可以贴在桌面上随时查看。',
+    tech: ['Python', 'PySide6', 'Windows'],
+    repoUrl: 'https://github.com/ZLongLab/SnapFlow',
+    releaseUrl: 'https://github.com/ZLongLab/SnapFlow/releases/latest',
+    preview: {
+      src: new URL('./assets/snapflow-preview.png', import.meta.url).href,
+      alt: 'SnapFlow 实机截图，显示框选区域、标注工具栏及保存和复制按钮',
+      width: 800,
+      height: 254,
+    },
     featured: true,
   },
   {
@@ -112,7 +119,7 @@ export const principles: PrincipleItem[] = [
   },
   {
     index: '03',
-    title: '先建议后确认，可靠可验证',
-    summary: '面对真实资料采用复制归档与重复校验，以自动化回归测试守护每一次版本迭代。',
+    title: '重要操作，确认后执行',
+    summary: '覆盖文件前确认目标，保存和复制分别反馈结果。用回归测试检查这些日常流程。',
   },
 ]

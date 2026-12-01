@@ -7,8 +7,6 @@ import {
   Compass,
   Copy,
   Download,
-  FileSearch,
-  FolderCheck,
   Github,
   Globe,
   History,
@@ -16,9 +14,12 @@ import {
   Menu,
   MessageSquare,
   Pause,
+  Pin,
   Play,
+  ScrollText,
   ShieldCheck,
   Sparkles,
+  Video,
   X,
 } from 'lucide-react'
 import {
@@ -74,7 +75,7 @@ function SectionDivider() {
   )
 }
 
-const capabilityIcons = [FileSearch, FolderCheck, Camera, Sparkles]
+const capabilityIcons = [Camera, ScrollText, Video, Pin]
 const principleIcons = [ShieldCheck, Layers, Compass]
 const secondaryIcons = [Globe, History]
 
@@ -263,7 +264,7 @@ export default function App() {
                   rel="noopener noreferrer"
                   className="btn-secondary"
                 >
-                  <span>DocumentAssistant</span>
+                  <span>{featuredProject.name}</span>
                   <ArrowUpRight size={15} />
                 </a>
               </div>
@@ -274,7 +275,7 @@ export default function App() {
                 atmosphere={atmosphere}
                 running={motionRunning}
                 onAtmosphereChange={setAtmosphere}
-                featuredHref={featuredProject.repoUrl}
+                featuredProject={featuredProject}
               />
             </div>
           </div>
@@ -340,39 +341,12 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Rich Visual Product Stage + 2x2 Luminous Capability Tiles */}
                 <div className="flagship-visual-col">
-                  {/* Stylized Orbit Desktop Glass Preview */}
-                  <div className="orbit-preview-card" aria-hidden="true">
-                    <div className="orbit-preview-bar">
-                      <span className="op-dots">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                      <span className="op-title">Orbit Workspace · Local Library</span>
-                      <span className="op-badge">9 ms</span>
-                    </div>
-                    <div className="orbit-preview-body">
-                      <div className="op-sidebar">
-                        <span className="op-nav-pill is-lit" />
-                        <span className="op-nav-pill" />
-                        <span className="op-nav-pill" />
-                      </div>
-                      <div className="op-cards">
-                        <div className="op-doc-tile is-featured">
-                          <span className="op-doc-tag">PDF</span>
-                          <i className="op-line w-70" />
-                          <i className="op-line w-45" />
-                        </div>
-                        <div className="op-doc-tile">
-                          <span className="op-doc-tag is-warm">CAP</span>
-                          <i className="op-line w-60" />
-                          <i className="op-line w-40" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  {featuredProject.preview && (
+                    <figure className="flagship-preview">
+                      <img {...featuredProject.preview} loading="lazy" decoding="async" />
+                    </figure>
+                  )}
 
                   <div className="cap-grid">
                     {flagshipCapabilities.map((cap, i) => {
@@ -473,7 +447,7 @@ export default function App() {
               <div className="connect-text">
                 <span className="connect-kicker">CONNECT · OPEN SOURCE</span>
                 <h3>保持联系，欢迎交流想法与反馈</h3>
-                <p>在 GitHub 关注实验室进展，或为 DocumentAssistant 提交改进建议。</p>
+                <p>在 GitHub 关注实验室进展，或提交 {featuredProject.name} 的使用反馈。</p>
               </div>
 
               <div className="connect-actions">

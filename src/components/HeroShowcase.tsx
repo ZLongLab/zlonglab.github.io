@@ -2,14 +2,14 @@ import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { atmospheres } from '../content'
-import type { LabAtmosphere } from '../content'
+import type { LabAtmosphere, ProjectItem } from '../content'
 import { AuroraPrismStage } from './AuroraPrismStage'
 
 interface HeroShowcaseProps {
   atmosphere: LabAtmosphere
   running: boolean
   onAtmosphereChange: (next: LabAtmosphere) => void
-  featuredHref: string
+  featuredProject: ProjectItem
 }
 
 const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => i)
@@ -19,7 +19,7 @@ const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => i)
  * Pointer gently flows the background silk and glass sheen while keeping the center
  * medallion and sculpted ZL crest completely steady.
  */
-export function HeroShowcase({ atmosphere, running, onAtmosphereChange, featuredHref }: HeroShowcaseProps) {
+export function HeroShowcase({ atmosphere, running, onAtmosphereChange, featuredProject }: HeroShowcaseProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const [pointer, setPointer] = useState({ x: 0.5, y: 0.5 })
 
@@ -110,15 +110,15 @@ export function HeroShowcase({ atmosphere, running, onAtmosphereChange, featured
 
         {/* Floating clickable product dock (bottom-left) */}
         <a
-          href={featuredHref}
+          href={featuredProject.repoUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="float-dock"
         >
           <span className="float-dock-dot" aria-hidden="true" />
           <div className="float-dock-copy">
-            <strong>DocumentAssistant</strong>
-            <span>v0.23.4 · Windows 本地工作台</span>
+            <strong>{featuredProject.name}</strong>
+            {featuredProject.version && <span>{featuredProject.version}</span>}
           </div>
           <span className="float-dock-arrow" aria-hidden="true">
             <ArrowUpRight size={15} />
